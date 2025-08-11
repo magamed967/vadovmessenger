@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vadov Messenger</title>
+    <style>
+        /* Обновлённые стили для поиска */
+        .search-container {
+            padding: 15px;
+            border-bottom: 1px solid #e1e1e1;
+            background: #f9f9f9;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            font-size: 14px;
+            background: white url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%23999" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>') no-repeat 15px center;
+            padding-left: 40px;
+        }
+        
+        .search-results {
+            position: absolute;
+            width: 350px;
+            background: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            z-index: 100;
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+        }
+        
+        .search-result-item {
+            padding: 12px 15px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .search-result-item:hover {
+            background: #f5f5f5;
+        }
+        
+        /* Остальные стили из предыдущей версии */
+        :root {
+            --primary: #0088cc;
+            --secondary: #f5f5f5;
+            --text: #333;
+            --border: #e1e1e1;
+            --online: #4CAF50;
+            --offline: #9E9E9E;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        
+        body {
+            background-color: #f9f9f9;
+            height: 100vh;
+        }
+        
+        .container {
+            display: flex;
+            height: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .sidebar {
+            width: 350px;
+            background: white;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            padding: 15px;
+            background: var(--primary);
+            color: white;
+            font-size: 20px;
+            text-align: center;
+        }
+        
+        .auth-section {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        input {
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        button {
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        
+        .user-info {
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        .username {
+            font-weight: 600;
+        }
+        
+        .status {
+            font-size: 13px;
+            color: var(--online);
+        }
+        
+        .contacts {
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .contact {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .contact:hover {
+            background: var(--secondary);
+        }
+        
+        .contact.active {
+            background: #e6f7ff;
+        }
+        
+        .contact-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: #e1f5fe;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 12px;
+        }
+        
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #e5ddd5;
+        }
+        
+        .chat-header {
+            padding: 15px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            max-width: 70%;
+            padding: 10px 15px;
+            border-radius: 8px;
+            background: white;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+        }
+        
+        .message.sent {
+            background: #dcf8c6;
+            margin-left: auto;
+        }
+        
+        .chat-input {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chat-input input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+        }
+        
+        .send-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="header">Vadov Messenger</div>
+            
+            <div id="authSection" class="auth-section">
+                <div class="auth-form">
+                    <h3>Регистрация</h3>
+                    <input id="registerUsername" placeholder="Имя пользователя">
+                    <input id="registerPassword" placeholder="Пароль" type="password">
+                    <button id="registerBtn">Зарегистрироваться</button>
+                    
+                    <h3>Вход</h3>
+                    <input id="loginUsername" placeholder="Имя пользователя">
+                    <input id="loginPassword" placeholder="Пароль" type="password">
+                    <button id="loginBtn">Войти</button>
+                </div>
+            </div>
+            
+            <div id="userInfo" class="user-info hidden">
+                <div class="user-avatar" id="userAvatar"></div>
+                <div>
+                    <div class="username" id="usernameDisplay"></div>
+                    <div class="status">online</div>
+                </div>
+            </div>
+            
+            <!-- Добавленный поиск -->
+            <div id="searchSection" class="search-container hidden">
+                <input type="text" id="globalSearchInput" class="search-input" placeholder="Поиск пользователей...">
+                <div id="searchResults" class="search-results"></div>
+            </div>
+            
+            <div class="contacts" id="contactsList"></div>
+        </div>
+        
+        <div class="chat-area">
+            <div id="chatHeader" class="chat-header hidden">
+                <div class="user-avatar" id="chatUserAvatar"></div>
+                <div>
+                    <div class="username" id="chatUserName"></div>
+                    <div class="status" id="chatUserStatus"></div>
+                </div>
+            </div>
+            
+            <div id="chatMessages" class="chat-messages"></div>
+            
+            <div id="chatInput" class="chat-input hidden">
+                <input id="messageInput" placeholder="Напишите сообщение...">
+                <button id="sendBtn">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM элементы
+        const authSection = document.getElementById('authSection');
+        const userInfo = document.getElementById('userInfo');
+        const searchSection = document.getElementById('searchSection');
+        const contactsList = document.getElementById('contactsList');
+        const chatHeader = document.getElementById('chatHeader');
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const globalSearchInput = document.getElementById('globalSearchInput');
+        const searchResults = document.getElementById('searchResults');
+        
+        // Элементы форм
+        const registerUsername = document.getElementById('registerUsername');
+        const registerPassword = document.getElementById('registerPassword');
+        const registerBtn = document.getElementById('registerBtn');
+        const loginUsername = document.getElementById('loginUsername');
+        const loginPassword = document.getElementById('loginPassword');
+        const loginBtn = document.getElementById('loginBtn');
+        
+        // Элементы пользователя
+        const usernameDisplay = document.getElementById('usernameDisplay');
+        const userAvatar = document.getElementById('userAvatar');
+        
+        // Элементы чата
+        const chatUserAvatar = document.getElementById('chatUserAvatar');
+        const chatUserName = document.getElementById('chatUserName');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        
+        // Данные приложения
+        let users = JSON.parse(localStorage.getItem('vadov_users')) || [];
+        let messages = JSON.parse(localStorage.getItem('vadov_messages')) || {};
+        let currentUser = null;
+        let selectedContact = null;
+        let allUsers = []; // Для глобального поиска
+        
+        // Инициализация демо-данных
+        function initDemoUsers() {
+            if (users.length === 0) {
+                users = [
+                    { 
+                        username: 'alice', 
+                        password: 'alice123', 
+                        fullName: 'Алиса',
+                        email: 'alice@example.com',
+                        city: 'Москва'
+                    },
+                    { 
+                        username: 'bob', 
+                        password: 'bob123', 
+                        fullName: 'Боб Крутой',
+                        email: 'bob@example.com',
+                        city: 'Санкт-Петербург'
+                    },
+                    { 
+                        username: 'kate', 
+                        password: 'kate123', 
+                        fullName: 'Катя Смирнова',
+                        email: 'kate@example.com',
+                        city: 'Новосибирск'
+                    }
+                ];
+                localStorage.setItem('vadov_users', JSON.stringify(users));
+            }
+            
+            // Для демонстрации поиска - расширенный список пользователей
+            allUsers = [
+                ...users,
+                { username: 'mike', fullName: 'Михаил Петров', email: 'mike@mail.com', city: 'Казань' },
+                { username: 'ann', fullName: 'Анна Иванова', email: 'ann@yandex.ru', city: 'Екатеринбург' },
+                { username: 'serg', fullName: 'Сергей Сидоров', email: 'serg@gmail.com', city: 'Москва' }
+            ];
+        }
+        
+        // Регистрация нового пользователя
+        registerBtn.addEventListener('click', () => {
+            const username = registerUsername.value.trim();
+            const password = registerPassword.value.trim();
+            
+            if (!username || !password) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            if (users.some(u => u.username === username)) {
+                alert('Имя пользователя занято');
+                return;
+            }
+            
+            const newUser = {
+                username,
+                password,
+                fullName: username,
+                email: `${username}@example.com`,
+                city: 'Не указан'
+            };
+            
+            users.push(newUser);
+            allUsers.push(newUser);
+            localStorage.setItem('vadov_users', JSON.stringify(users));
+            
+            currentUser = username;
+            setupUIAfterAuth();
+            alert('Регистрация успешна!');
+        });
+        
+        // Вход пользователя
+        loginBtn.addEventListener('click', () => {
+            const username = loginUsername.value.trim();
+            const password = loginPassword.value.trim();
+            
+            const user = users.find(u => u.username === username && u.password === password);
+            
+            if (!user) {
+                alert('Неверные данные');
+                return;
+            }
+            
+            currentUser = username;
+            setupUIAfterAuth();
+        });
+        
+        // Настройка UI после авторизации
+        function setupUIAfterAuth() {
+            authSection.classList.add('hidden');
+            userInfo.classList.remove('hidden');
+            searchSection.classList.remove('hidden');
+            
+            // Заполняем данные пользователя
+            const user = users.find(u => u.username === currentUser);
+            usernameDisplay.textContent = user.fullName || user.username;
+            userAvatar.textContent = (user.fullName || user.username).charAt(0);
+            
+            // Загружаем контакты (все пользователи кроме текущего)
+            loadContacts();
+            
+            // Инициализация поиска
+            initSearch();
+        }
+        
+        // Инициализация поиска
+        function initSearch() {
+            globalSearchInput.addEventListener('input', (e) => {
+                const query = e.target.value.trim().toLowerCase();
+                
+                if (query.length < 2) {
+                    searchResults.style.display = 'none';
+                    return;
+                }
+                
+                const results = allUsers.filter(user => 
+                    user.username !== currentUser && (
+                        (user.username && user.username.toLowerCase().includes(query)) ||
+                        (user.fullName && user.fullName.toLowerCase().includes(query)) ||
+                        (user.email && user.email.toLowerCase().includes(query)) ||
+                        (user.city && user.city.toLowerCase().includes(query))
+                    )
+                );
+                
+                displaySearchResults(results);
+            });
+            
+            // Скрываем результаты при клике вне поиска
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.search-container')) {
+                    searchResults.style.display = 'none';
+                }
+            });
+        }
+        
+        // Отображение результатов поиска
+        function displaySearchResults(results) {
+            searchResults.innerHTML = '';
+            
+            if (results.length === 0) {
+                searchResults.innerHTML = '<div class="search-result-item">Ничего не найдено</div>';
+            } else {
+                results.forEach(user => {
+                    const resultItem = document.createElement('div');
+                    resultItem.className = 'search-result-item';
+                    resultItem.innerHTML = `
+                        <div class="contact-avatar" style="margin-right: 10px;">
+                            ${(user.fullName || user.username).charAt(0)}
+                        </div>
+                        <div>
+                            <div style="font-weight: 500;">${user.fullName || user.username}</div>
+                            <div style="font-size: 12px; color: #666;">
+                                ${user.email || ''} ${user.city ? ' · ' + user.city : ''}
+                            </div>
+                        </div>
+                    `;
+                    
+                    resultItem.addEventListener('click', () => {
+                        // Проверяем, есть ли пользователь в наших контактах
+                        const existingUser = users.find(u => u.username === user.username);
+                        
+                        if (existingUser) {
+                            // Если есть - открываем чат
+                            selectContact(existingUser);
+                        } else {
+                            // Если нет - предлагаем добавить
+                            if (confirm(`Добавить ${user.fullName || user.username} в контакты?`)) {
+                                users.push(user);
+                                localStorage.setItem('vadov_users', JSON.stringify(users));
+                                loadContacts();
+                                selectContact(user);
+                            }
+                        }
+                        
+                        searchResults.style.display = 'none';
+                        globalSearchInput.value = '';
+                    });
+                    
+                    searchResults.appendChild(resultItem);
+                });
+            }
+            
+            searchResults.style.display = 'block';
+        }
+        
+        // Загрузка контактов
+        function loadContacts() {
+            contactsList.innerHTML = '';
+            
+            const otherUsers = users.filter(u => u.username !== currentUser);
+            
+            if (otherUsers.length === 0) {
+                contactsList.innerHTML = '<div style="padding: 20px; text-align: center;">Нет контактов</div>';
+                return;
+            }
+            
+            otherUsers.forEach(user => {
+                const contactEl = document.createElement('div');
+                contactEl.className = 'contact';
+                contactEl.innerHTML = `
+                    <div class="contact-avatar">${(user.fullName || user.username).charAt(0)}</div>
+                    <div>
+                        <div class="username">${user.fullName || user.username}</div>
+                        <div class="status">online</div>
+                    </div>
+                `;
+                
+                contactEl.addEventListener('click', () => {
+                    selectContact(user);
+                });
+                
+                contactsList.appendChild(contactEl);
+            });
+        }
+        
+        // Выбор контакта для чата
+        function selectContact(user) {
+            selectedContact = user;
+            
+            // Обновляем UI
+            document.querySelectorAll('.contact').forEach(c => c.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            chatHeader.classList.remove('hidden');
+            chatInput.classList.remove('hidden');
+            
+            chatUserName.textContent = user.fullName || user.username;
+            chatUserAvatar.textContent = (user.fullName || user.username).charAt(0);
+            
+            // Загружаем сообщения
+            loadMessages(user.username);
+        }
+        
+        // Загрузка сообщений
+        function loadMessages(contactUsername) {
+            const chatId = [currentUser, contactUsername].sort().join('_');
+            
+            if (!messages[chatId]) {
+                messages[chatId] = [];
+                localStorage.setItem('vadov_messages', JSON.stringify(messages));
+            }
+            
+            renderMessages(messages[chatId]);
+        }
+        
+        // Отображение сообщений
+        function renderMessages(msgs) {
+            chatMessages.innerHTML = '';
+            
+            if (msgs.length === 0) {
+                chatMessages.innerHTML = '<div style="text-align: center; padding: 20px; color: #666;">Нет сообщений</div>';
+                return;
+            }
+            
+            msgs.forEach(msg => {
+                const msgEl = document.createElement('div');
+                msgEl.className = `message ${msg.sender === currentUser ? 'sent' : 'received'}`;
+                msgEl.textContent = msg.content;
+                chatMessages.appendChild(msgEl);
+            });
+            
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        // Отправка сообщения
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+        
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text || !selectedContact) return;
+            
+            const chatId = [currentUser, selectedContact.username].sort().join('_');
+            
+            const newMsg = {
+                sender: currentUser,
+                content: text,
+                timestamp: new Date().toISOString()
+            };
+            
+            messages[chatId].push(newMsg);
+            localStorage.setItem('vadov_messages', JSON.stringify(messages));
+            
+            renderMessages(messages[chatId]);
+            messageInput.value = '';
+        }
+        
+        // Инициализация при загрузке
+        initDemoUsers();
+    </script>
+</body>
+</html>
